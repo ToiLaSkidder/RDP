@@ -122,7 +122,7 @@ jobs:
           '
           echo -e "│ \e[32m✅ Đã cài xong thư viện vào /home/nghuyzzz/venv\e[0m"
 
-      - name: 🚀 TỰ ĐỘNG CHẠY GMAIL.PY SAU KHI KHÔI PHỤC BACKUP
+      - name: 🚀 TỰ ĐỘNG CHẠY DISCORD.PY SAU KHI KHÔI PHỤC BACKUP
         if: env.BACKUP_RESTORED == 'true'
         run: |
           echo -e "\n\e[33m🚀 ĐANG KHỞI CHẠY TMUX SESSION 'gmail'...\e[0m"
@@ -130,7 +130,7 @@ jobs:
             sudo -u nghuyzzz bash -c '
               cd /home/nghuyzzz
               export HOME=/home/nghuyzzz XDG_CONFIG_HOME=/tmp/.config
-              tmux -f /dev/null new -d -s gmail "xvfb-run -a --server-args=\"-screen 0 1920x1080x24\" /home/nghuyzzz/venv/bin/python3 gmail.py"
+              tmux -f /dev/null new -d -s gmail "xvfb-run -a --server-args=\"-screen 0 1920x1080x24\" /home/nghuyzzz/venv/bin/python3 discord.py"
               
               # Đợi script khởi động rồi tự động nhập "1" và "999"
               sleep 2
@@ -138,9 +138,9 @@ jobs:
               sleep 2
               tmux send-keys -t gmail "999" C-m
             '
-            echo -e "│ \e[32m✅ Đã khởi chạy gmail.py và tự động nhập 1 -> 999\e[0m"
+            echo -e "│ \e[32m✅ Đã khởi chạy discord.py và tự động nhập 1 -> 999\e[0m"
           else
-            echo -e "│ \e[33m⚠️ Không tìm thấy /home/nghuyzzz/gmail.py, bỏ qua bước tự chạy.\e[0m"
+            echo -e "│ \e[33m⚠️ Không tìm thấy /home/nghuyzzz/discord.py, bỏ qua bước tự chạy.\e[0m"
           fi
 
 
