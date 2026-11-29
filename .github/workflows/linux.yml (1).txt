@@ -1,0 +1,250 @@
+name: 🚀 SEVER AI STV PREMIUM - UBUNTU RDP
+
+on:
+  workflow_dispatch:
+    inputs:
+      duration:
+        description: '🕐 Thời gian mỗi phiên (tối đa ~6h/phiên)'
+        required: false
+        default: '6h'
+        type: choice
+        options:
+          - '1h'
+          - '3h'
+          - '6h'
+      auto_restart:
+        description: '🔄 Tự động backup & chạy lại phiên mới khi hết giờ'
+        required: false
+        default: 'true'
+        type: choice
+        options:
+          - 'true'
+          - 'false'
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  Premium-RDP-Setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+
+    steps:
+      - name: 🎯 KHỞI ĐỘNG HỆ THỐNG
+        run: |
+          echo -e "\n\e[33m🤖 AI STV PREMIUM UBUNTU RDP SERVER\e[0m"
+          echo -e "\e[32m⚡ Powered by AI STV\e[0m"
+          echo -e "\e[35m🕒 Thời gian phiên: ${{ github.event.inputs.duration }} | Auto-Restart: ${{ github.event.inputs.auto_restart }}\e[0m"
+
+      - name: 👤 TẠO TÀI KHOẢN NGHUYZZZ
+        run: |
+          echo -e "\n\e[33m👤 ĐANG TẠO USER: nghuyzzz\e[0m"
+          PASS_HASH=$(openssl passwd -6 "Huyngu67@")
+          
+          if id "nghuyzzz" &>/dev/null; then
+            sudo usermod -p "$PASS_HASH" nghuyzzz
+          else
+            sudo useradd -l -m -s /bin/bash -p "$PASS_HASH" nghuyzzz
+          fi
+
+          sudo usermod -aG sudo nghuyzzz
+          echo "nghuyzzz ALL=(ALL) NOPASSWD:ALL" | sudo tee /etc/sudoers.d/nghuyzzz > /dev/null
+          sudo chmod 440 /etc/sudoers.d/nghuyzzz
+
+          echo -e "│ \e[32m✅ User: nghuyzzz\e[0m"
+          echo -e "│ \e[32m✅ Pass: Huyngu67@\e[0m"
+
+      - name: 📥 KHÔI PHỤC DỮ LIỆU TỪ BẢN BACKUP GẦN NHẤT
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo -e "\n\e[33m📥 ĐANG KIỂM TRA BẢN BACKUP CŨ...\e[0m"
+          mkdir -p /tmp/restore
+          RUN_ID=$(gh run list --repo "${{ github.repository }}" --workflow "${{ github.workflow }}" --status completed --limit 10 --json databaseId --jq '.[].databaseId' | while read id; do
+            if gh api "repos/${{ github.repository }}/actions/runs/$id/artifacts" --jq '.artifacts[].name' 2>/dev/null | grep -q "^nghuyzzz-backup$"; then
+              echo "$id"
+              break
+            fi
+          done)
+
+          if [ -n "$RUN_ID" ]; then
+            echo -e "│ \e[36m🔎 Tìm thấy backup ở Run #$RUN_ID, đang tải về...\e[0m"
+            gh run download "$RUN_ID" --repo "${{ github.repository }}" --name "nghuyzzz-backup" --dir /tmp/restore
+            if [ -f /tmp/restore/backup.tar.gz ]; then
+              sudo tar -xzf /tmp/restore/backup.tar.gz -C /home/nghuyzzz/
+              sudo chown -R nghuyzzz:nghuyzzz /home/nghuyzzz
+              echo "BACKUP_RESTORED=true" >> "$GITHUB_ENV"
+              echo -e "│ \e[32m✅ Đã khôi phục toàn bộ dữ liệu & profile Chrome!\e[0m"
+            fi
+          else
+            echo "BACKUP_RESTORED=false" >> "$GITHUB_ENV"
+            echo -e "│ \e[33mℹ️ Chưa có bản backup nào trước đó (khởi tạo mới).\e[0m"
+          fi
+          rm -rf /tmp/restore
+
+      - name: 🔧 CÀI ĐẶT GIAO DIỆN XFCE, XRDP, TMUX & XVFB
+        run: |
+          echo -e "\n\e[33m🔧 ĐANG CÀI ĐẶT XFCE4, XRDP, TMUX, XVFB & PIP...\e[0m"
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq xfce4 xfce4-goodies xrdp dbus-x11 wget tmux xvfb python3-pip
+          
+          echo "xfce4-session" | sudo tee /home/nghuyzzz/.xsession > /dev/null
+          sudo chown nghuyzzz:nghuyzzz /home/nghuyzzz/.xsession
+          sudo adduser xrdp ssl-cert
+          
+          sudo ufw allow 3389/tcp || true
+          sudo systemctl enable xrdp
+          sudo systemctl restart xrdp
+          echo -e "│ \e[32m✅ Đã bật dịch vụ XRDP (Port 3389)\e[0m"
+
+      - name: 🌐 CÀI ĐẶT TRÌNH DUYỆT GOOGLE CHROME
+        run: |
+          echo -e "\n\e[33m🌐 ĐANG CÀI ĐẶT GOOGLE CHROME...\e[0m"
+          wget -q https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb -O /tmp/chrome.deb
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq /tmp/chrome.deb
+          rm -f /tmp/chrome.deb
+
+          sudo mkdir -p /home/nghuyzzz/Desktop
+          sudo cp /usr/share/applications/google-chrome.desktop /home/nghuyzzz/Desktop/
+          sudo chmod +x /home/nghuyzzz/Desktop/google-chrome.desktop
+          sudo chown -R nghuyzzz:nghuyzzz /home/nghuyzzz/Desktop
+          echo -e "│ \e[32m✅ Đã cài Google Chrome & tạo shortcut Desktop\e[0m"
+
+      - name: 🐍 CÀI ĐẶT THƯ VIỆN PYTHON
+        run: |
+          echo -e "\n\e[33m🐍 ĐANG CÀI ĐẶT THƯ VIỆN PYTHON (VENV)...\e[0m"
+          sudo apt-get install -y -qq python3-venv
+          sudo -u nghuyzzz bash -c '
+            python3 -m venv /home/nghuyzzz/venv
+            /home/nghuyzzz/venv/bin/pip install --upgrade -q pip setuptools
+            /home/nghuyzzz/venv/bin/pip install -q rich requests selenium undetected_chromedriver unidecode bs4 pyvirtualdisplay
+          '
+          echo -e "│ \e[32m✅ Đã cài xong thư viện vào /home/nghuyzzz/venv\e[0m"
+
+      - name: 🚀 TỰ ĐỘNG CHẠY GMAIL.PY SAU KHI KHÔI PHỤC BACKUP
+        if: env.BACKUP_RESTORED == 'true'
+        run: |
+          echo -e "\n\e[33m🚀 ĐANG KHỞI CHẠY TMUX SESSION 'gmail'...\e[0m"
+          if [ -f /home/nghuyzzz/gmail.py ]; then
+            sudo -u nghuyzzz bash -c '
+              cd /home/nghuyzzz
+              export HOME=/home/nghuyzzz XDG_CONFIG_HOME=/tmp/.config
+              tmux -f /dev/null new -d -s gmail "xvfb-run -a --server-args=\"-screen 0 1920x1080x24\" /home/nghuyzzz/venv/bin/python3 gmail.py"
+              
+              # Đợi script khởi động rồi tự động nhập "1" và "999"
+              sleep 2
+              tmux send-keys -t gmail "1" C-m
+              sleep 2
+              tmux send-keys -t gmail "999" C-m
+            '
+            echo -e "│ \e[32m✅ Đã khởi chạy gmail.py và tự động nhập 1 -> 999\e[0m"
+          else
+            echo -e "│ \e[33m⚠️ Không tìm thấy /home/nghuyzzz/gmail.py, bỏ qua bước tự chạy.\e[0m"
+          fi
+
+
+      - name: 🔗 THIẾT LẬP MẠNG TAILSCALE
+        env:
+          TAILSCALE_AUTH_KEY: ${{ secrets.TAILSCALE_AUTH_KEY }}
+        run: |
+          echo -e "\n\e[33m🔗 CÀI ĐẶT TAILSCALE...\e[0m"
+          curl -fsSL https://tailscale.com/install.sh | sh
+          sudo tailscale up --authkey="$TAILSCALE_AUTH_KEY" --hostname="ai-stv-ubuntu-nghuyzzz" --reset
+          
+          IP=$(tailscale ip -4)
+          if [ -n "$IP" ]; then
+            echo "TAILSCALE_IP=$IP" >> "$GITHUB_ENV"
+            echo -e "│ \e[32m✅ IP: $IP\e[0m"
+          else
+            echo -e "│ \e[31m❌ Không lấy được IP Tailscale!\e[0m"
+            exit 1
+          fi
+
+      - name: 🎉 THÔNG TIN KẾT NỐI
+        run: |
+          DURATION="${{ github.event.inputs.duration }}"
+          case "$DURATION" in
+            "1h") TOTAL_MINUTES=60 ;;
+            "3h") TOTAL_MINUTES=180 ;;
+            "6h") TOTAL_MINUTES=350 ;;
+            *) TOTAL_MINUTES=350 ;;
+          esac
+
+          END_TIME=$(TZ="Asia/Ho_Chi_Minh" date -d "+${TOTAL_MINUTES} minutes" "+%H:%M:%S %d/%m")
+
+          echo -e "\n\e[36m┌───────────────────────────────────────────┐\e[0m"
+          echo -e "\e[36m│         🎉 KẾT NỐI UBUNTU SẴN SÀNG!       │\e[0m"
+          echo -e "\e[36m├───────────────────────────────────────────┤\e[0m"
+          echo -e "│ 🌐  Địa chỉ: $TAILSCALE_IP"
+          echo -e "│ 👤  Tài khoản: nghuyzzz"
+          echo -e "│ 🔐  Mật khẩu: Huyngu67@"
+          echo -e "│ ⏰  Kết thúc phiên: \e[33m$END_TIME (GMT+7)\e[0m"
+          echo -e "\e[36m└───────────────────────────────────────────┘\e[0m"
+
+          echo "TOTAL_MINUTES=$TOTAL_MINUTES" >> "$GITHUB_ENV"
+
+      - name: ⏳ DUY TRÌ PHIÊN LÀM VIỆC
+        run: |
+          TOTAL_SECONDS=$((TOTAL_MINUTES * 60))
+          END_EPOCH=$(($(date +%s) + TOTAL_SECONDS))
+
+          (
+            while true; do
+              if ! systemctl is-active --quiet xrdp; then
+                sudo systemctl restart xrdp
+              fi
+              sleep 30
+            done
+          ) &
+          WATCHDOG_PID=$!
+          echo "WATCHDOG_PID=$WATCHDOG_PID" >> "$GITHUB_ENV"
+
+          while [ $(date +%s) -lt $END_EPOCH ]; do
+            LEFT=$((END_EPOCH - $(date +%s)))
+            printf "\r\e[36m⏳ Còn lại: %02dh %02dm %02ds\e[0m" $((LEFT/3600)) $(((LEFT%3600)/60)) $((LEFT%60))
+            sleep 1
+          done
+          echo -e "\n\e[31m🎯 ĐÃ HẾT THỜI GIAN PHIÊN!\e[0m"
+
+      - name: 📦 ĐÓNG GÓI DỮ LIỆU BACKUP
+        if: always()
+        run: |
+          echo -e "\n\e[33m📦 ĐANG NÉN DỮ LIỆU /home/nghuyzzz...\e[0m"
+          mkdir -p /tmp/backup_out
+          sudo tar -czf /tmp/backup_out/backup.tar.gz \
+            --exclude='.cache' \
+            --exclude='*Cache*' \
+            --exclude='.xsession-errors*' \
+            --exclude='.dbus' \
+            -C /home/nghuyzzz . || true
+          sudo chmod 644 /tmp/backup_out/backup.tar.gz
+          echo -e "│ \e[32m✅ Kích thước file backup: $(du -h /tmp/backup_out/backup.tar.gz | cut -f1)\e[0m"
+
+      - name: ☁️ LƯU BACKUP LÊN GITHUB ARTIFACTS
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nghuyzzz-backup
+          path: /tmp/backup_out/backup.tar.gz
+          retention-days: 7
+          overwrite: true
+
+      - name: 🧹 DỌN DẸP HỆ THỐNG
+        if: always()
+        run: |
+          [ -n "$WATCHDOG_PID" ] && kill "$WATCHDOG_PID" 2>/dev/null || true
+          sudo tailscale logout || true
+
+      - name: 🔄 TỰ ĐỘNG CHẠY LẠI WORKFLOW MỚI
+        if: always() && !cancelled() && github.event.inputs.auto_restart == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: |
+          echo -e "\n\e[33m🔄 ĐANG KHỞI TẠO PHIÊN MỚI NỐI TIẾP...\e[0m"
+          gh workflow run "${{ github.workflow }}" \
+            --repo "${{ github.repository }}" \
+            --ref "${{ github.ref_name }}" \
+            -f duration="${{ github.event.inputs.duration }}" \
+            -f auto_restart="true"
+          echo -e "│ \e[32m✅ Đã kích hoạt phiên mới thành công!\e[0m"
